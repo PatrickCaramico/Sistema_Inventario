@@ -1,0 +1,4 @@
+# Impede que o Apache entregue .env, .env.local e outros arquivos ocultos.
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>

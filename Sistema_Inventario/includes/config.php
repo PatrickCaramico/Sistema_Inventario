@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once __DIR__ . '/security.php';
+
+startSecureSession();
 
 loadEnvironment();
 
@@ -157,29 +157,10 @@ function initializeDatabase(PDO $pdo): void
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
     );
 
-    $checkUser = $pdo->query('SELECT COUNT(*) AS total FROM users')->fetch();
-    if ((int) ($checkUser['total'] ?? 0) === 0) {
-        $stmt = $pdo->prepare('INSERT INTO users (name, email, password_hash, role) VALUES (:name, :email, :password_hash, :role)');
-        $stmt->execute([
-            ':name' => 'Administrador',
-            ':email' => 'admin@inventario.com',
-            ':password_hash' => password_hash('123456', PASSWORD_DEFAULT),
-            ':role' => 'admin',
-        ]);
-    }
+    createInitialAdmin($pdo);
 
-    $checkEmployee = $pdo->prepare('SELECT COUNT(*) AS total FROM users WHERE email = :email');
-    $checkEmployee->execute([':email' => 'funcionario@inventario.com']);
-    $employee = $checkEmployee->fetch();
-
-    if ((int) ($employee['total'] ?? 0) === 0) {
-        $stmt = $pdo->prepare('INSERT INTO users (name, email, password_hash, role) VALUES (:name, :email, :password_hash, :role)');
-        $stmt->execute([
-            ':name' => 'Funcionario',
-            ':email' => 'funcionario@inventario.com',
-            ':password_hash' => password_hash('123456', PASSWORD_DEFAULT),
-            ':role' => 'funcionario',
-        ]);
+    if (env('SEED_DEMO_PRODUCTS', 'false') !== 'true') {
+        return;
     }
 
     $checkProducts = $pdo->query('SELECT COUNT(*) AS total FROM products')->fetch();
@@ -202,6 +183,33 @@ function initializeDatabase(PDO $pdo): void
             ]);
         }
     }
+}
+
+/** Cria o primeiro administrador a partir do ambiente, so se ainda nao houver usuarios. */
+function createInitialAdmin(PDO $pdo): void
+{
+    $email = env('INITIAL_ADMIN_EMAIL');
+    $password = env('INITIAL_ADMIN_PASSWORD');
+
+    if ($email === null || $password === null) {
+        return;
+    }
+
+    if ((int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn() > 0) {
+        return;
+    }
+
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 12) {
+        throw new RuntimeException('INITIAL_ADMIN_EMAIL deve ser valido e INITIAL_ADMIN_PASSWORD deve ter 12 caracteres ou mais.');
+    }
+
+    $stmt = $pdo->prepare('INSERT INTO users (name, email, password_hash, role) VALUES (:name, :email, :password_hash, :role)');
+    $stmt->execute([
+        ':name' => 'Administrador',
+        ':email' => $email,
+        ':password_hash' => password_hash($password, PASSWORD_DEFAULT),
+        ':role' => 'admin',
+    ]);
 }
 
 function ensureRoleColumn(PDO $pdo): void

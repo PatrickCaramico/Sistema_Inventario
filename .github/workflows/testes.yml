@@ -1,0 +1,34 @@
+name: Testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  seguranca:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DB_HOST: 127.0.0.1
+      DB_USERNAME: root
+      DB_DATABASE: inventario_test
+    steps:
+      - uses: actions/checkout@v4
+      - run: php --version && php -m | grep -E 'pdo_mysql|curl'
+      - name: Sintaxe
+        run: find . -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Integracao
+        run: php Sistema_Inventario/tests/seguranca.php

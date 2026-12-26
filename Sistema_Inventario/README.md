@@ -115,7 +115,9 @@ Logout: Um botão visível para eu encerrar minha sessão com segurança.
 - login.php: autenticacao
 - painel.php: dashboard, filtros, tabela, grafico e assistente
 - logout.php: encerramento de sessao
-- includes/config.php: conexao, bootstrap do banco, sessao e seguranca
+- includes/config.php: conexao, bootstrap do banco e controle de sessao
+- includes/security.php: cookie de sessao, token CSRF e JSON seguro
+- tests/seguranca.php: teste de integracao de seguranca
 - assets/css/style.css: layout e componentes
 - assets/images/: imagens do projeto
 - anotacoes/: registros e notas tecnicas
@@ -146,6 +148,9 @@ DB_DATABASE=Sistema_Inventario
 DB_USERNAME=root
 DB_PASSWORD=sua_senha
 SESSION_TIMEOUT_SECONDS=1800
+INITIAL_ADMIN_EMAIL=voce@empresa.com
+INITIAL_ADMIN_PASSWORD=uma_senha_com_12_ou_mais_caracteres
+SEED_DEMO_PRODUCTS=false
 ```
 
 3. Crie o banco (se necessario):
@@ -160,20 +165,30 @@ CREATE DATABASE Sistema_Inventario CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode
 
 - http://localhost/Sistema_Inventario/
 
-## Usuarios iniciais
+## Primeiro acesso
 
-- Admin:
-  - E-mail: admin@inventario.com
-  - Senha: 123456
-- Funcionario:
-  - E-mail: funcionario@inventario.com
-  - Senha: 123456
+1. Preencha `INITIAL_ADMIN_EMAIL` e `INITIAL_ADMIN_PASSWORD` no `.env.local` antes de abrir o sistema.
+2. Faca login: o administrador e criado se ainda nao existir nenhum usuario.
+3. Apague as duas linhas do `.env.local`. Os demais usuarios sao criados no menu Usuarios.
+
+**Ja usava uma versao anterior?** Os usuarios antigos continuam no seu banco com a senha que era publica. Troque a senha ou exclua esses usuarios no menu Usuarios.
 
 ## Seguranca para GitHub
 
 - Nunca publicar .env.local
 - Publicar apenas .env.example com placeholders
 - .gitignore ja configurado para arquivos sensiveis
+- O .htaccess impede o Apache de entregar o .env.local (exige `AllowOverride` ativo, padrao no XAMPP)
+
+## Testes
+
+O teste apaga as tabelas do banco indicado, por isso so roda em um banco com nome terminado em `_test`:
+
+```bash
+DB_DATABASE=inventario_test php tests/seguranca.php
+```
+
+Ele tambem roda no GitHub Actions a cada push e pull request, com um MySQL descartavel.
 
 ## Troubleshooting
 

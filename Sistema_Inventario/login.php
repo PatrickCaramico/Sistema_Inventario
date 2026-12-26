@@ -17,6 +17,8 @@ if ($status === 'timeout') {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireCsrf();
+
     $email = trim((string) ($_POST['email'] ?? ''));
     $password = (string) ($_POST['password'] ?? '');
 
@@ -28,6 +30,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $user = $stmt->fetch();
 
         if ($user && password_verify($password, (string) $user['password_hash'])) {
+            // ID e token novos: os de antes do login deixam de valer.
+            session_regenerate_id(true);
+            unset($_SESSION['csrf_token']);
+
             $_SESSION['user_id'] = (int) $user['id'];
             $_SESSION['user_name'] = (string) $user['name'];
             $_SESSION['user_email'] = (string) $user['email'];
@@ -56,6 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <section class="auth-wrap">
             <div class="auth-right auth-login-side">
                 <form class="login-card" method="post" action="login.php">
+                    <?= csrfField() ?>
                     <span class="brand-chip brand-chip-login">Gestor de Inventario</span>
                     <h2>Entrar na conta</h2>
                     <p class="subtle">Acesso rapido para operacao diaria do estoque.</p>
@@ -66,21 +73,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     <div class="field">
                         <label for="email">E-mail</label>
-                        <input type="email" id="email" name="email" placeholder="admin@inventario.com" value="<?= htmlspecialchars((string) ($_POST['email'] ?? '')) ?>" required>
+                        <input type="email" id="email" name="email" placeholder="voce@empresa.com" autocomplete="username" value="<?= htmlspecialchars((string) ($_POST['email'] ?? '')) ?>" required>
                     </div>
 
                     <div class="field">
                         <label for="password">Senha</label>
-                        <input type="password" id="password" name="password" placeholder="Digite sua senha" required>
+                        <input type="password" id="password" name="password" placeholder="Digite sua senha" autocomplete="current-password" required>
                     </div>
 
                     <button class="btn btn-primary" type="submit" style="width:100%;">Entrar</button>
-                    <button class="btn btn-soft" type="button" id="forgotPasswordBtn" style="width:100%; margin-top:8px;">Esqueci minha senha</button>
-
-                    <div class="demo-box" id="demoCredentials">
-                        Admin: admin@inventario.com | 123456<br>
-                        Funcionario: funcionario@inventario.com | 123456
-                    </div>
+                    <p class="subtle">Esqueceu a senha? Fale com um administrador do sistema.</p>
                 </form>
             </div>
 
@@ -93,28 +95,5 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <footer class="login-footer">Feito por Patrick Souza</footer>
     </main>
-
-    <script>
-        (function () {
-            const forgotBtn = document.getElementById('forgotPasswordBtn');
-            const demoCredentials = document.getElementById('demoCredentials');
-
-            if (!forgotBtn || !demoCredentials) {
-                return;
-            }
-
-            forgotBtn.addEventListener('click', function () {
-                const confirmed = window.confirm('Deseja recuperar a senha do ambiente de demonstracao?');
-                if (!confirmed) {
-                    return;
-                }
-
-                demoCredentials.style.outline = '2px solid #2e8ae6';
-                demoCredentials.style.outlineOffset = '2px';
-                demoCredentials.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                window.alert('Use as credenciais abaixo para entrar no sistema.');
-            });
-        })();
-    </script>
 </body>
 </html>

@@ -43,6 +43,8 @@ function registerAuditLog(PDO $pdo, string $action, ?int $productId, string $det
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireCsrf();
+
     $action = (string) ($_POST['action'] ?? '');
 
     if (in_array($action, ['save_product', 'delete_product', 'adjust_stock', 'create_user', 'update_user', 'delete_user'], true) && !$isAdmin) {
@@ -482,7 +484,11 @@ $chartValues = array_values(array_map(static fn (array $item): int => (int) $ite
                         <?php else: ?>
                             <span class="role-badge">Perfil leitura</span>
                         <?php endif; ?>
-                        <a class="btn btn-danger btn-logout-top" href="logout.php">Sair</a>
+                        <form method="post" action="logout.php" id="logoutForm">
+                            <?= csrfField() ?>
+                            <input type="hidden" name="reason" value="logout">
+                            <button class="btn btn-danger btn-logout-top" type="submit">Sair</button>
+                        </form>
                     </div>
                 </header>
 
@@ -526,6 +532,7 @@ $chartValues = array_values(array_map(static fn (array $item): int => (int) $ite
                                                         <a class="btn btn-warning" href="painel.php?secao=usuarios&edit_usuario=<?= (int) $user['id'] ?>">Editar</a>
                                                         <?php if ((int) $user['id'] !== (int) ($_SESSION['user_id'] ?? 0)): ?>
                                                             <form method="post" action="painel.php?secao=usuarios" onsubmit="return confirm('Deseja excluir este usuario?');">
+                                                                <?= csrfField() ?>
                                                                 <input type="hidden" name="action" value="delete_user">
                                                                 <input type="hidden" name="user_id" value="<?= (int) $user['id'] ?>">
                                                                 <button class="btn btn-danger" type="submit">Excluir</button>
@@ -713,17 +720,20 @@ $chartValues = array_values(array_map(static fn (array $item): int => (int) $ite
                                                 <div class="table-actions">
                                                     <a class="btn btn-warning" href="painel.php?edit=<?= (int) $product['id'] ?>">Editar</a>
                                                     <form method="post" action="painel.php" onsubmit="return confirm('Deseja excluir este produto?');">
+                                                        <?= csrfField() ?>
                                                         <input type="hidden" name="action" value="delete_product">
                                                         <input type="hidden" name="id" value="<?= (int) $product['id'] ?>">
                                                         <button class="btn btn-danger" type="submit">Excluir</button>
                                                     </form>
                                                     <form method="post" action="painel.php">
+                                                        <?= csrfField() ?>
                                                         <input type="hidden" name="action" value="adjust_stock">
                                                         <input type="hidden" name="id" value="<?= (int) $product['id'] ?>">
                                                         <input type="hidden" name="delta" value="-1">
                                                         <button class="btn btn-soft btn-qty" type="submit">-1</button>
                                                     </form>
                                                     <form method="post" action="painel.php">
+                                                        <?= csrfField() ?>
                                                         <input type="hidden" name="action" value="adjust_stock">
                                                         <input type="hidden" name="id" value="<?= (int) $product['id'] ?>">
                                                         <input type="hidden" name="delta" value="1">
@@ -772,6 +782,7 @@ $chartValues = array_values(array_map(static fn (array $item): int => (int) $ite
             </div>
 
             <form method="post" action="painel.php">
+                <?= csrfField() ?>
                 <input type="hidden" name="action" value="save_product">
                 <input type="hidden" name="id" value="<?= (int) ($editingProduct['id'] ?? 0) ?>">
 
@@ -824,6 +835,7 @@ $chartValues = array_values(array_map(static fn (array $item): int => (int) $ite
             </div>
 
             <form method="post" action="painel.php?secao=usuarios">
+                <?= csrfField() ?>
                 <?php
                     $isUserUpdate = $editingUser !== null;
                     $postedAction = (string) ($_POST['action'] ?? '');
@@ -901,10 +913,10 @@ $chartValues = array_values(array_map(static fn (array $item): int => (int) $ite
 
     <script>
         (function () {
-            const context = <?= json_encode($assistantContext, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
-            const loggedUserName = <?= json_encode((string) currentUserName(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
-            const chartLabels = <?= json_encode($chartLabels, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
-            const chartValues = <?= json_encode($chartValues, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+            const context = <?= jsonForScript($assistantContext) ?>;
+            const loggedUserName = <?= jsonForScript((string) currentUserName()) ?>;
+            const chartLabels = <?= jsonForScript($chartLabels) ?>;
+            const chartValues = <?= jsonForScript($chartValues) ?>;
             const countdownEl = document.getElementById('sessionCountdown');
             const toggle = document.getElementById('assistantToggle');
             const panel = document.getElementById('assistantPanel');
@@ -936,7 +948,9 @@ $chartValues = array_values(array_map(static fn (array $item): int => (int) $ite
                     if (remaining <= 0) {
                         countdownEl.textContent = '00:00';
                         window.clearInterval(timerId);
-                        window.location.href = 'logout.php?reason=timeout';
+                        const logoutForm = document.getElementById('logoutForm');
+                        logoutForm.elements.reason.value = 'timeout';
+                        logoutForm.submit();
                         return;
                     }
 

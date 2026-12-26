@@ -55,10 +55,9 @@ Entregar uma aplicacao de inventario com foco em:
 - JavaScript
 - Chart.js
 
-## Usuarios de demonstracao
+## Acesso
 
-- Administrador: admin@inventario.com / 123456
-- Funcionario: funcionario@inventario.com / 123456
+O sistema nao tem usuario nem senha padrao. O primeiro administrador e definido por quem instala, no `.env.local`. Veja o [guia de instalacao](Sistema_Inventario/README.md#configuracao).
 
 ## Autor
 

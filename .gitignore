@@ -1,0 +1,11 @@
+# Ambiente local: nunca versionar
+.env
+.env.*
+!.env.example
+
+# Sistema e editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

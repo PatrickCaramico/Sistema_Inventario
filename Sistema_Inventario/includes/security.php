@@ -58,3 +58,63 @@ function jsonForScript(mixed $value): string
         JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
     );
 }
+
+const LOGIN_WINDOW_MINUTES = 15;
+const LOGIN_MAX_PER_ACCOUNT = 5;
+const LOGIN_MAX_PER_IP = 20;
+
+/** @return array{account:string, ip:string} chaves sem guardar e-mail nem IP em texto */
+function loginKeys(string $email): array
+{
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+
+    return ['account' => hash('sha256', strtolower($email) . '|' . $ip), 'ip' => hash('sha256', $ip)];
+}
+
+function loginIsBlocked(PDO $pdo, array $keys): bool
+{
+    $since = ' AND attempted_at > NOW() - INTERVAL ' . LOGIN_WINDOW_MINUTES . ' MINUTE';
+    $stmt = $pdo->prepare(
+        'SELECT (SELECT COUNT(*) FROM login_attempts WHERE account_key = :account' . $since . ') AS account_total,
+                (SELECT COUNT(*) FROM login_attempts WHERE ip_key = :ip' . $since . ') AS ip_total'
+    );
+    $stmt->execute([':account' => $keys['account'], ':ip' => $keys['ip']]);
+    $row = $stmt->fetch();
+
+    return (int) $row['account_total'] >= LOGIN_MAX_PER_ACCOUNT || (int) $row['ip_total'] >= LOGIN_MAX_PER_IP;
+}
+
+/** Conta a tentativa antes de conferir a senha, para pedidos simultaneos nao passarem do limite. */
+function recordLoginAttempt(PDO $pdo, array $keys): void
+{
+    $pdo->exec('DELETE FROM login_attempts WHERE attempted_at < NOW() - INTERVAL 1 DAY');
+    $pdo->prepare('INSERT INTO login_attempts (account_key, ip_key) VALUES (:account, :ip)')
+        ->execute([':account' => $keys['account'], ':ip' => $keys['ip']]);
+}
+
+function clearLoginAttempts(PDO $pdo, array $keys): void
+{
+    $pdo->prepare('DELETE FROM login_attempts WHERE account_key = :account')->execute([':account' => $keys['account']]);
+}
+
+/** Redireciona com 303: atualizar a pagina seguinte nao repete o POST. */
+function redirectAfterPost(string $url): never
+{
+    header('Location: ' . $url, true, 303);
+    exit;
+}
+
+/** Guarda a mensagem (e o que foi digitado, em caso de erro) para a proxima pagina. */
+function setFlash(string $type, string $message, array $form = []): void
+{
+    $_SESSION['flash'] = ['type' => $type, 'message' => $message, 'form' => $form];
+}
+
+/** @return array{type:string, message:string, form:array}|null */
+function takeFlash(): ?array
+{
+    $flash = $_SESSION['flash'] ?? null;
+    unset($_SESSION['flash']);
+
+    return $flash;
+}

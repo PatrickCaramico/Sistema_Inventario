@@ -9,27 +9,36 @@ if (isLoggedIn()) {
     exit;
 }
 
-$error = '';
-$status = (string) ($_GET['status'] ?? '');
-
-if ($status === 'timeout') {
-    $error = 'Sua sessao expirou por inatividade. Entre novamente.';
-}
+$error = [
+    'timeout' => 'Sua sessao expirou por inatividade. Entre novamente.',
+    'changed' => 'Sua conta foi alterada. Entre novamente.',
+][inputText($_GET, 'status')] ?? '';
+$email = inputText($_POST, 'email');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     requireCsrf();
 
-    $email = trim((string) ($_POST['email'] ?? ''));
-    $password = (string) ($_POST['password'] ?? '');
+    $password = is_string($_POST['password'] ?? null) ? str_replace("\0", '', $_POST['password']) : '';
 
     if ($email === '' || $password === '') {
         $error = 'Preencha e-mail e senha.';
+    } elseif (loginIsBlocked(db(), $keys = loginKeys($email))) {
+        http_response_code(429);
+        header('Retry-After: ' . LOGIN_WINDOW_MINUTES * 60);
+        $error = 'Muitas tentativas. Aguarde ' . LOGIN_WINDOW_MINUTES . ' minutos e tente de novo.';
     } else {
+        recordLoginAttempt(db(), $keys);
+
         $stmt = db()->prepare('SELECT id, name, email, password_hash, role FROM users WHERE email = :email LIMIT 1');
         $stmt->execute([':email' => $email]);
         $user = $stmt->fetch();
 
-        if ($user && password_verify($password, (string) $user['password_hash'])) {
+        if (!$user) {
+            // Mesmo custo de uma senha errada: o tempo de resposta nao revela se o e-mail existe.
+            password_hash($password, PASSWORD_DEFAULT);
+        } elseif (password_verify($password, (string) $user['password_hash'])) {
+            clearLoginAttempts(db(), $keys);
+
             // ID e token novos: os de antes do login deixam de valer.
             session_regenerate_id(true);
             unset($_SESSION['csrf_token']);
@@ -37,15 +46,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['user_id'] = (int) $user['id'];
             $_SESSION['user_name'] = (string) $user['name'];
             $_SESSION['user_email'] = (string) $user['email'];
-            $_SESSION['user_role'] = (string) ($user['role'] ?? 'funcionario');
+            $_SESSION['user_role'] = (string) $user['role'];
+            $_SESSION['credential'] = credentialStamp((string) $user['password_hash']);
             $_SESSION['login_at'] = time();
             $_SESSION['last_activity_at'] = time();
 
-            header('Location: painel.php');
-            exit;
+            redirectAfterPost('painel.php');
         }
 
-        $error = 'Credenciais invalidas.';
+        $error = 'E-mail ou senha incorretos.';
     }
 }
 ?>
@@ -64,16 +73,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <form class="login-card" method="post" action="login.php">
                     <?= csrfField() ?>
                     <span class="brand-chip brand-chip-login">Gestor de Inventario</span>
-                    <h2>Entrar na conta</h2>
+                    <h1>Entrar na conta</h1>
                     <p class="subtle">Acesso rapido para operacao diaria do estoque.</p>
 
                     <?php if ($error !== ''): ?>
-                        <div class="alert alert-error"><?= htmlspecialchars($error) ?></div>
+                        <div class="alert alert-error" role="alert"><?= e($error) ?></div>
                     <?php endif; ?>
 
                     <div class="field">
                         <label for="email">E-mail</label>
-                        <input type="email" id="email" name="email" placeholder="voce@empresa.com" autocomplete="username" value="<?= htmlspecialchars((string) ($_POST['email'] ?? '')) ?>" required>
+                        <input type="email" id="email" name="email" placeholder="voce@empresa.com" autocomplete="username" value="<?= e($email) ?>" required>
                     </div>
 
                     <div class="field">
@@ -87,9 +96,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
 
             <aside class="auth-left auth-visual-side">
-                <h1>Controle de produtos, categorias e estoque em um unico painel.</h1>
+                <h2>Controle de produtos, categorias e estoque em um unico painel.</h2>
                 <p>Entre com sua conta para gerenciar o inventario com seguranca e acompanhar os indicadores em tempo real.</p>
-                <img class="auth-hero" src="assets/images/Imagem_login.png" alt="Ilustracao de controle de inventario">
+                <img class="auth-hero" src="assets/images/login.webp" width="640" height="541" alt="">
             </aside>
         </section>
 

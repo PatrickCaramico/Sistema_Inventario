@@ -27,5 +27,7 @@ Tabelas:
 
 - users
 - products
+- audit_logs
+- login_attempts
 
 O sistema cria as tabelas automaticamente se nao existirem.

@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/security.php';
+require_once __DIR__ . '/validation.php';
+require_once __DIR__ . '/format.php';
 
 startSecureSession();
 
@@ -149,11 +151,26 @@ function initializeDatabase(PDO $pdo): void
             user_id INT NULL,
             user_name VARCHAR(120) NOT NULL,
             action VARCHAR(60) NOT NULL,
-            product_id INT NULL,
+            entity_type VARCHAR(20) NULL,
+            entity_id INT NULL,
             details TEXT NULL,
             created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
             INDEX idx_audit_created_at (created_at),
             INDEX idx_audit_user_id (user_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+    );
+
+    ensureAuditEntityColumns($pdo);
+
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS login_attempts (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            account_key CHAR(64) NOT NULL,
+            ip_key CHAR(64) NOT NULL,
+            attempted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_attempt_account (account_key, attempted_at),
+            INDEX idx_attempt_ip (ip_key, attempted_at),
+            INDEX idx_attempt_date (attempted_at)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
     );
 
@@ -199,7 +216,7 @@ function createInitialAdmin(PDO $pdo): void
         return;
     }
 
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 12) {
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < MIN_PASSWORD_LENGTH) {
         throw new RuntimeException('INITIAL_ADMIN_EMAIL deve ser valido e INITIAL_ADMIN_PASSWORD deve ter 12 caracteres ou mais.');
     }
 
@@ -228,6 +245,17 @@ function ensureRoleColumn(PDO $pdo): void
         ':role' => 'admin',
         ':email' => 'admin@inventario.com',
     ]);
+}
+
+/** Bancos antigos guardavam IDs de usuario em product_id. Os registros sao mantidos. */
+function ensureAuditEntityColumns(PDO $pdo): void
+{
+    if (!$pdo->query("SHOW COLUMNS FROM audit_logs LIKE 'product_id'")->fetch()) {
+        return;
+    }
+
+    $pdo->exec('ALTER TABLE audit_logs CHANGE product_id entity_id INT NULL, ADD COLUMN entity_type VARCHAR(20) NULL AFTER action');
+    $pdo->exec("UPDATE audit_logs SET entity_type = IF(action IN ('create_user', 'update_user', 'delete_user'), 'user', 'product') WHERE entity_id IS NOT NULL");
 }
 
 function isLoggedIn(): bool
@@ -286,6 +314,39 @@ function requireLogin(): void
     if (!isset($_SESSION['login_at'])) {
         $_SESSION['login_at'] = time();
     }
+}
+
+/** Muda quando a senha muda, o que encerra as sessoes abertas com a senha antiga. */
+function credentialStamp(string $passwordHash): string
+{
+    return hash('sha256', $passwordHash);
+}
+
+/** Le o usuario no banco a cada pagina: exclusao, troca de senha e de perfil valem na hora. */
+function refreshCurrentUser(PDO $pdo): void
+{
+    $stmt = $pdo->prepare('SELECT name, email, password_hash, role FROM users WHERE id = :id');
+    $stmt->execute([':id' => currentUserId()]);
+    $user = $stmt->fetch();
+
+    if (!$user || !hash_equals(credentialStamp((string) $user['password_hash']), (string) ($_SESSION['credential'] ?? ''))) {
+        destroySessionAndCookies();
+        header('Location: login.php?status=changed');
+        exit;
+    }
+
+    if ($user['role'] !== ($_SESSION['user_role'] ?? '')) {
+        session_regenerate_id(true);
+    }
+
+    $_SESSION['user_name'] = (string) $user['name'];
+    $_SESSION['user_email'] = (string) $user['email'];
+    $_SESSION['user_role'] = (string) $user['role'];
+}
+
+function currentUserId(): int
+{
+    return (int) ($_SESSION['user_id'] ?? 0);
 }
 
 function currentUserName(): string

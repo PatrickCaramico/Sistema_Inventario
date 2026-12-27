@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -30,5 +31,19 @@ jobs:
       - run: php --version && php -m | grep -E 'pdo_mysql|curl'
       - name: Sintaxe
         run: find . -name '*.php' -print0 | xargs -0 -n1 php -l
-      - name: Integracao
+      - name: Regras
+        run: |
+          php Sistema_Inventario/tests/unidade.php
+          node --test Sistema_Inventario/tests/assistente.test.js
+      - name: Seguranca
         run: php Sistema_Inventario/tests/seguranca.php
+      - name: Painel
+        env:
+          PASTA_PAGINAS: ${{ runner.temp }}/paginas
+        run: php Sistema_Inventario/tests/painel.php
+      # Paginas prontas, com dados de exemplo, para conferir a aparencia sem instalar nada.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paginas
+          path: ${{ runner.temp }}/paginas
+          retention-days: 7

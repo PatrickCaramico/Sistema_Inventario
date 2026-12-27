@@ -1,64 +1,53 @@
-# Sistema de Inventario - Apresentacao
+# Sistema de Inventario
 
-![Status](https://img.shields.io/badge/status-concluido-84A98C)
-![PHP](https://img.shields.io/badge/PHP-8.x-777BB4)
-![JavaScript](https://img.shields.io/badge/JavaScript-ES6-F7DF1E)
+![PHP](https://img.shields.io/badge/PHP-8.1+-777BB4)
+![MySQL](https://img.shields.io/badge/MySQL-8+-4479A1)
+[![Testes](https://github.com/PatrickCaramico/Sistema_Inventario/actions/workflows/testes.yml/badge.svg)](https://github.com/PatrickCaramico/Sistema_Inventario/actions/workflows/testes.yml)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-## Preview
+Controle de estoque em PHP e MySQL, com perfis de acesso, painel de indicadores e auditoria. Sem framework e sem etapa de build.
 
-> 
-> Exemplo:
-> ![Preview](Sistema_Inventario/assets/images/Gestor_Inventario.gif)
+![Painel com indicadores, grafico por categoria e lista de produtos](docs/painel.webp)
 
-## Visao geral
+## O que faz
 
-Projeto web desenvolvido em PHP e MySQL para controle de estoque, com autenticacao por perfil, dashboard analitico, auditoria de acoes e assistente virtual integrado.
+- **Produtos:** cadastro, edicao, exclusao e ajuste rapido de estoque, com busca, filtro, ordenacao e paginacao.
+- **Painel:** totais, itens com estoque baixo, valor em estoque e grafico por categoria.
+- **Usuarios:** administrador gerencia tudo; funcionario so consulta.
+- **Auditoria:** cada mudanca e gravada junto com quem fez e quando.
+- **Luigi:** assistente que responde por regras, com os numeros do painel. Nao usa IA nem envia dados.
 
-## Objetivo do projeto
+## Seguranca
 
-Entregar uma aplicacao de inventario com foco em:
+- Senhas com `password_hash` e minimo de 12 caracteres para senhas novas.
+- Bloqueio de 15 minutos apos 5 erros de login na mesma conta e IP, ou 20 no mesmo IP.
+- Token CSRF em todo formulario, inclusive no logout.
+- Mudanca de perfil, troca de senha e exclusao de usuario valem na hora, mesmo com sessao aberta.
+- Sempre resta pelo menos um administrador.
+- Validacao no servidor e consultas preparadas.
 
-- seguranca de acesso
-- usabilidade no dia a dia operacional
-- leitura rapida de indicadores
-- experiencia visual moderna
-- diferenciacao para portfolio
+## Instalacao
 
-## Principais destaques
+Nao ha usuario nem senha padrao: quem instala define o primeiro administrador.
 
-- Login com controle de perfil
-- Perfil Administrador e Perfil Funcionario
-- Logout automatico por inatividade
-- Dashboard com cards, insights e grafico por categoria
-- Tabela com busca, filtros, ordenacao e paginacao
-- Cadastro, edicao, exclusao e ajuste rapido de estoque
-- Auditoria de acoes no sistema
-- Assistente Luigi com respostas contextuais e perguntas sugeridas
-- Assistente Luigi com respostas personalizadas citando o usuario logado
+1. Instale o [XAMPP](https://www.apachefriends.org/) com PHP 8.1 ou mais novo e inicie Apache e MySQL.
+2. Copie a pasta `Sistema_Inventario` deste repositorio para `C:\xampp\htdocs`.
+3. Nela, copie `.env.example` para `.env.local` e preencha `INITIAL_ADMIN_EMAIL` e `INITIAL_ADMIN_PASSWORD`.
+4. Abra `http://localhost/Sistema_Inventario/` e entre. O banco e as tabelas sao criados sozinhos.
+5. Apague as duas linhas do `.env.local`.
 
-## Diferenciais
+Detalhes, testes e solucao de problemas estao no [guia tecnico](Sistema_Inventario/README.md).
 
-- Interface inspirada em mock visual de dashboard
-- Modal de edicao com experiencia refinada
-- Filtros de categoria com navegacao dedicada
-- Chat de assistente virtual com interacao por clique e digitacao livre
-- Separacao entre configuracao local e codigo versionado
+## Processo
 
-## Tecnologias utilizadas
+O projeto comecou neste rascunho de telas e cores:
 
-- PHP 8+
-- MySQL
-- PDO
-- HTML5
-- CSS3
-- JavaScript
-- Chart.js
-
-## Acesso
-
-O sistema nao tem usuario nem senha padrao. O primeiro administrador e definido por quem instala, no `.env.local`. Veja o [guia de instalacao](Sistema_Inventario/README.md#configuracao).
+![Rascunho das telas de login e painel, com as paletas de cores](docs/mockup.webp)
 
 ## Autor
 
-Patrick Souza
+**Patrick Souza**: [GitHub](https://github.com/PatrickCaramico) · [LinkedIn](https://www.linkedin.com/in/patrickcaramico/)
+
+## Licenca
+
+[MIT](LICENSE)

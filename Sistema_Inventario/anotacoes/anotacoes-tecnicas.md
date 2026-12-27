@@ -23,7 +23,4 @@
 
 ## Pendencias futuras
 
-- Exclusao de produto
-- Paginacao
 - Relatorios
-- Testes automatizados

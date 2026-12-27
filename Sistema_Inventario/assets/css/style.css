@@ -53,7 +53,7 @@ body:has(dialog.modal[open]) {
 }
 
 .auth-wrap {
-    width: min(1050px, 96vw);
+    width: min(1050px, 100%);
     margin: 0 auto;
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -256,10 +256,10 @@ select:focus {
 }
 
 .dashboard {
-    width: min(1260px, 98vw);
+    width: min(1260px, 100%);
     margin: 0 auto;
     display: grid;
-    grid-template-columns: 300px 1fr;
+    grid-template-columns: 300px minmax(0, 1fr);
     gap: 20px;
 }
 
@@ -397,6 +397,7 @@ select:focus {
 
 .topbar {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
     gap: 12px;
@@ -445,7 +446,7 @@ select:focus {
 
 .summary-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(165px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
     gap: 12px;
 }
 
@@ -846,6 +847,7 @@ dialog.modal::backdrop {
 .assistant-messages {
     min-height: 220px;
     max-height: 320px;
+    align-content: start;
     overflow-y: auto;
     padding: 10px;
     background: #f6f9ff;
@@ -919,7 +921,7 @@ dialog.modal::backdrop {
     }
 
     .dashboard {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .sidebar {

@@ -1,199 +1,67 @@
-# Sistema Inventario
+# Guia tecnico
 
-Aplicacao web em PHP + MySQL para gestao de estoque, com login por perfil, dashboard analitico, assistente Luigi e trilha de auditoria.
+Apresentacao e instalacao rapida estao no [README principal](../README.md).
 
-## Funcionalidades implementadas
+## Estrutura
 
-- Autenticacao com sessao
-- Controle de perfis:
-  - Administrador: gerencia produtos
-  - Funcionario: acesso somente leitura
-- Protecao de rotas
-- Timeout de sessao por inatividade com logout automatico e limpeza de cookie
-- Exibicao do perfil logado e contador de tempo de sessao no topo
-
-## Desafio Base
-
-> 1. Módulos do Sistema
->
-> - Tela de Login:
-Campos: E-mail e Senha.
-Design: Centralizado, seguindo a paleta de cores (pode ser a Professional Tech ou Soft Nature).
-> - Dashboard Principal (Tabela):
-Cabeçalho com resumo: "Total de Itens", "Itens com Estoque Baixo", "Valor Total em Estoque".
-Tabela de Produtos: Nome, Categoria, Preço, Quantidade.
-> - Ação Visual: Destacar em vermelho suave as linhas com menos de 5 unidades.
-> - Formulário de Cadastro/Edição:
-Pode ser uma página nova ou um Modal (fica muito moderno no portfólio).
-Campos: Nome, Categoria (Dropdown/Select), Preço e Quantidade Inicial.
-> 
-> 2.  Funcionalidades de "Cliente"
-Segurança: Se eu não estiver logado e tentar acessar painel.php, o sistema deve me chutar de volta para o login.php.
-Filtro Inteligente: Um campo de busca ou botões de categoria (ex: [Tudo] [Mouses] [Teclados]).
-Histórico de Cadastro: Uma coluna na tabela mostrando a data em que o produto foi adicionado (o PHP pega isso direto do banco).
-Logout: Um botão visível para eu encerrar minha sessão com segurança.
-
-
-### Dashboard
-
-- Cards de resumo:
-  - Total de itens
-  - Itens com estoque baixo
-  - Valor total em estoque
-  - Total de produtos
-- Insights:
-  - Categoria em destaque
-  - Produtos com estoque critico
-  - Distribuicao por categoria
-  - Atividade recente
-  - Auditoria de acoes
-- Grafico de barras por categoria (Chart.js)
-
-### Produtos
-
-- Cadastro de produto
-- Edicao de produto em modal
-- Exclusao de produto com confirmacao
-- Ajuste rapido de estoque (-1 / +1)
-- Destaque visual para estoque menor que 5
-- Coluna de data de cadastro
-- Busca por texto
-- Filtro por categoria
-- Ordenacao por colunas
-- Paginacao de resultados
-
-### Gestao de usuarios
-
-- Menu exclusivo para administradores
-- Cadastro de novos usuarios com:
-  - nome
-  - e-mail
-  - senha
-  - nivel de acesso
-- Tabela com todos os usuarios cadastrados
-
-### Assistente Luigi
-
-- Botao flutuante com mini chat
-- Painel do chat ampliado para melhor leitura
-- Perguntas sugeridas clicaveis dentro da conversa
-- Campo livre para o usuario digitar perguntas manualmente
-- Ao fechar no X, o historico da conversa e limpo e o assistente volta ao estado inicial
-- Respostas personalizadas mencionando o nome do usuario logado
-- Respostas contextuais com base nos dados do painel
-
-#### Exemplos de perguntas aceitas
-
-- Ola
-- Bom dia
-- Boa tarde
-- Boa noite
-- Tudo bem?
-- Quem e voce?
-- O que voce faz?
-- Como pode ajudar?
-- Qual o total de itens?
-- Quantos produtos estao cadastrados?
-- Quais categorias existem?
-- Qual categoria tem mais itens?
-- Qual o valor total do estoque?
-- Como evitar estoque critico?
-- Quem te criou?
-- Quem desenvolveu o sistema?
-
-## Tecnologias
-
-- PHP 8+
-- MySQL 8+
-- HTML5 + CSS3 + JavaScript
-- PDO
-- Chart.js (CDN)
-
-## Estrutura principal
-
-- index.php: redirecionamento inicial
-- login.php: autenticacao
-- painel.php: dashboard, filtros, tabela, grafico e assistente
-- logout.php: encerramento de sessao
-- includes/config.php: conexao, bootstrap do banco e controle de sessao
-- includes/security.php: cookie de sessao, token CSRF e JSON seguro
-- tests/seguranca.php: teste de integracao de seguranca
-- assets/css/style.css: layout e componentes
-- assets/images/: imagens do projeto
-- anotacoes/: registros e notas tecnicas
-
-## Requisitos
-
-- XAMPP (Apache + MySQL)
-- Extensoes PHP habilitadas:
-  - pdo
-  - pdo_mysql
-  - mysqli
+```text
+index.php, login.php, logout.php
+painel.php              # recebe os pedidos, executa a acao e escolhe a tela
+includes/
+├── config.php          # ambiente, banco, tabelas e sessao
+├── security.php        # cookie, CSRF, limite de login e mensagens entre paginas
+├── validation.php      # regras dos campos
+├── actions.php         # cadastro, edicao, exclusao e auditoria
+├── queries.php         # leituras do painel
+└── format.php
+views/                  # telas
+assets/js/painel.js     # janela, contador da sessao, grafico e assistente
+assets/js/assistente.js # respostas do Luigi
+tests/
+```
 
 ## Configuracao
 
-1. Copie o arquivo de ambiente:
+Copie `.env.example` para `.env.local`. O `.env.local` nunca vai para o Git, e o `.htaccess` impede o Apache de entrega-lo (exige `AllowOverride` ativo, padrao no XAMPP).
 
-```bash
-copy .env.example .env.local
-```
+| Variavel | Uso |
+|---|---|
+| `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | Conexao com o MySQL |
+| `SESSION_TIMEOUT_SECONDS` | Tempo sem uso ate encerrar a sessao (padrao: 1800) |
+| `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD` | Primeiro administrador, criado so se nao houver usuarios |
+| `SEED_DEMO_PRODUCTS` | `true` cadastra produtos de exemplo se a tabela estiver vazia |
 
-2. Configure seu ambiente local em .env.local:
+## Regras
 
-```env
-APP_ENV=local
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=Sistema_Inventario
-DB_USERNAME=root
-DB_PASSWORD=sua_senha
-SESSION_TIMEOUT_SECONDS=1800
-INITIAL_ADMIN_EMAIL=voce@empresa.com
-INITIAL_ADMIN_PASSWORD=uma_senha_com_12_ou_mais_caracteres
-SEED_DEMO_PRODUCTS=false
-```
+- **Estoque baixo:** menos de 5 unidades.
+- **Quantidade:** de 0 a 1.000.000. O ajuste de -1 nao passa de zero.
+- **Preco:** de 0 a 99.999.999,99, com ate duas casas.
+- **Categoria:** so as da lista em `validation.php`. Um produto antigo pode manter a dele.
+- **Auditoria:** se o registro falhar, a mudanca tambem e desfeita.
 
-3. Crie o banco (se necessario):
+## Atualizando uma versao anterior
 
-```sql
-CREATE DATABASE Sistema_Inventario CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
+Faca uma copia do banco antes. Na primeira abertura, o sistema cria a tabela `login_attempts` e troca a coluna `product_id` da auditoria por `entity_type` e `entity_id`, sem apagar registros. A versao antiga nao grava auditoria nesse formato novo.
 
-4. Inicie Apache e MySQL no XAMPP.
-
-5. Acesse:
-
-- http://localhost/Sistema_Inventario/
-
-## Primeiro acesso
-
-1. Preencha `INITIAL_ADMIN_EMAIL` e `INITIAL_ADMIN_PASSWORD` no `.env.local` antes de abrir o sistema.
-2. Faca login: o administrador e criado se ainda nao existir nenhum usuario.
-3. Apague as duas linhas do `.env.local`. Os demais usuarios sao criados no menu Usuarios.
-
-**Ja usava uma versao anterior?** Os usuarios antigos continuam no seu banco com a senha que era publica. Troque a senha ou exclua esses usuarios no menu Usuarios.
-
-## Seguranca para GitHub
-
-- Nunca publicar .env.local
-- Publicar apenas .env.example com placeholders
-- .gitignore ja configurado para arquivos sensiveis
-- O .htaccess impede o Apache de entregar o .env.local (exige `AllowOverride` ativo, padrao no XAMPP)
+- Todos precisam entrar de novo.
+- Senhas curtas antigas continuam valendo ate serem trocadas.
+- Os usuarios de demonstracao antigos continuam no seu banco com a senha que era publica. Troque a senha ou exclua esses usuarios.
 
 ## Testes
 
-O teste apaga as tabelas do banco indicado, por isso so roda em um banco com nome terminado em `_test`:
-
 ```bash
+php tests/unidade.php
+node --test tests/assistente.test.js
 DB_DATABASE=inventario_test php tests/seguranca.php
+DB_DATABASE=inventario_test php tests/painel.php
 ```
 
-Ele tambem roda no GitHub Actions a cada push e pull request, com um MySQL descartavel.
+Os dois ultimos **apagam as tabelas** do banco indicado e so rodam se o nome terminar em `_test`. Precisam de Linux ou macOS e da extensao `curl`.
 
-## Troubleshooting
+Tudo roda no GitHub Actions a cada pull request, com um MySQL descartavel. O arquivo `paginas` de cada execucao traz as telas prontas em HTML.
 
-Se ocorrer erro could not find driver:
+## Problemas comuns
 
-- Habilite pdo_mysql no php.ini
-- Reinicie Apache e terminal
-
+- **`could not find driver`:** habilite `pdo_mysql` no `php.ini` e reinicie o Apache.
+- **`Muitas tentativas` no login:** espere 15 minutos ou limpe a tabela `login_attempts`.
+- **O grafico nao aparece:** ele usa o Chart.js pela internet. O resto funciona sem conexao.
